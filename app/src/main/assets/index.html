@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ismael Agent</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+        .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h1 { font-size: 1.5rem; margin-top: 0; color: #38bdf8; }
+        input { width: 100%; padding: 12px; margin: 8px 0 16px 0; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #0284c7; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #0369a1; }
+        .hidden { display: none !important; }
+        .chat-box { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; padding-right: 5px; }
+        .msg { padding: 10px 14px; border-radius: 8px; max-width: 80%; line-height: 1.4; }
+        .msg.user { background: #0284c7; align-self: flex-end; }
+        .msg.agent { background: #334155; align-self: flex-start; }
+        .confirm-card { background: #b45309; border: 1px solid #f59e0b; padding: 15px; border-radius: 8px; margin-bottom: 10px; }
+        .confirm-btns { display: flex; gap: 10px; margin-top: 10px; }
+        .confirm-btns button { background: #d97706; }
+        .confirm-btns button.yes { background: #16a34a; }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="card" style="margin: auto; max-width: 400px; width: 100%;">
+        <h1>Ismael Agent Login</h1>
+        <p style="color: #94a3b8; font-size: 0.9rem;">Ingresa usuario y contraseña (sin bloqueos).</p>
+        <label>Usuario</label>
+        <input type="text" id="username" value="ismael" placeholder="Usuario">
+        <label>Contraseña</label>
+        <input type="password" id="password" value="agent123" placeholder="Contraseña">
+        <label>URL del Servidor / Agente</label>
+        <input type="text" id="serverUrl" value="https://api.openai.com/v1" placeholder="https://...">
+        <button onclick="doLogin()">Entrar</button>
+    </div>
+
+    <!-- MAIN APP SCREEN -->
+    <div id="mainScreen" class="hidden" style="display: flex; flex-direction: column; flex: 1;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h1 style="margin:0; font-size: 1.2rem;">Ismael Agent (Conectado)</h1>
+            <button onclick="doLogout()" style="width: auto; padding: 6px 12px; background: #64748b; font-size: 0.8rem;">Salir</button>
+        </div>
+
+        <!-- Confirmación de llamadas/mensajes previa -->
+        <div id="confirmCardContainer" class="hidden"></div>
+
+        <div id="chatBox" class="chat-box">
+            <div class="msg agent">¡Hola Ismael! Soy tu agente personal. ¿En qué te ayudo hoy?</div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="userInput" placeholder="Escribe un mensaje o acción (ej. enviar mensaje a mamá)..." style="margin:0;" onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()" style="width: 100px; margin:0;">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        function doLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if(!user || !pass) {
+                alert('Por favor ingresa usuario y contraseña');
+                return;
+            }
+            localStorage.setItem('agent_user', user);
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainScreen').classList.remove('hidden');
+            document.getElementById('mainScreen').style.display = 'flex';
+        }
+
+        function doLogout() {
+            localStorage.removeItem('agent_user');
+            document.getElementById('mainScreen').classList.add('hidden');
+            document.getElementById('mainScreen').style.display = 'none';
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+        function checkStoredLogin() {
+            const user = localStorage.getItem('agent_user');
+            if(user) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainScreen').classList.remove('hidden');
+                document.getElementById('mainScreen').style.display = 'flex';
+            }
+        }
+
+        function appendMsg(text, sender) {
+            const box = document.getElementById('chatBox');
+            const div = document.createElement('div');
+            div.className = 'msg ' + sender;
+            div.innerText = text;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if(!text) return;
+            appendMsg(text, 'user');
+            input.value = '';
+
+            // Detectar acciones críticas (llamadas, mensajes, SMS, WhatsApp, email, DMs)
+            const lower = text.toLowerCase();
+            if(lower.includes('llamar') || lower.includes('mensaje') || lower.includes('whatsapp') || lower.includes('email') || lower.includes('dm') || lower.includes('sms')) {
+                showConfirmCard(text);
+            } else {
+                // Respuesta simulada de IA
+                setTimeout(() => {
+                    appendMsg("Entendido. Procesando: " + text, 'agent');
+                }, 600);
+            }
+        }
+
+        function showConfirmCard(actionText) {
+            const container = document.getElementById('confirmCardContainer');
+            container.className = 'confirm-card';
+            container.innerHTML = `
+                <strong>⚠️ Tarjeta de Confirmación de Seguridad</strong>
+                <p style="margin: 8px 0;">Acción detectada: <em>${actionText}</em></p>
+                <p style="margin: 0; font-size: 0.85rem; color: #fef08a;">Las llamadas y envíos de mensajes requieren tu confirmación explícita para ejecutarse.</p>
+                <div class="confirm-btns">
+                    <button onclick="executeAction('${actionText.replace(/'/g, "\\'")}')" class="yes">Confirmar / Sí</button>
+                    <button onclick="cancelAction()">Cancelar</button>
+                </div>
+            `;
+        }
+
+        function executeAction(actionText) {
+            document.getElementById('confirmCardContainer').className = 'hidden';
+            appendMsg("✅ Confirmado: " + actionText, 'user');
+            setTimeout(() => {
+                appendMsg("Acción ejecutada correctamente.", 'agent');
+            }, 500);
+        }
+
+        function cancelAction() {
+            document.getElementById('confirmCardContainer').className = 'hidden';
+            appendMsg("❌ Acción cancelada por el usuario.", 'agent');
+        }
+
+        window.onload = checkStoredLogin;
+    </script>
+</body>
+</html>
